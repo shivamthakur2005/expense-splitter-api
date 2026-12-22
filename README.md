@@ -7,6 +7,7 @@ A REST API for sharing group expenses: add what each person paid, see who owes w
 ## Features
 
 - Register and log in with BCrypt-hashed passwords and JWT access tokens
+- Login is blocked for up to 15 minutes after 5 wrong passwords
 - Private groups: only members can see or change a group's data
 - Equal, exact and percentage splits that always add up to the last paisa
 - Net balances, plus settle-up suggestions of at most *n − 1* payments for *n* people
@@ -108,6 +109,6 @@ erDiagram
 ## Not included yet
 
 - Refresh tokens or logout: a token works until it expires, 2 hours by default
-- Rate limiting on login
+- Login limits shared between servers: counts are in memory, per email and IP address
 - Removing a member from a group
 - Multiple currencies

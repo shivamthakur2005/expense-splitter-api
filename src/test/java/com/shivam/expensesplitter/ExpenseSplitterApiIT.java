@@ -106,6 +106,16 @@ class ExpenseSplitterApiIT {
 	}
 
 	@Test
+	void repeatedWrongPasswordsAreBlocked() throws Exception {
+		for (int i = 0; i < 5; i++) {
+			send(null, post("/api/auth/login"), loginBody(asha.email(), "wrong-password"))
+					.andExpect(status().isUnauthorized());
+		}
+		send(null, post("/api/auth/login"), loginBody(asha.email(), PASSWORD)).andExpect(status().isTooManyRequests());
+		send(null, post("/api/auth/login"), loginBody(ravi.email(), PASSWORD)).andExpect(status().isOk());
+	}
+
+	@Test
 	void invalidInputListsEachBadField() throws Exception {
 		send(null, post("/api/auth/register"), "{\"name\":\"\",\"email\":\"nope\",\"password\":\"short\"}")
 				.andExpect(status().isBadRequest())

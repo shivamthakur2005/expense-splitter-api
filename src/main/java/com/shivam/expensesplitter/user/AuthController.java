@@ -6,6 +6,7 @@ import com.shivam.expensesplitter.user.AuthDtos.TokenResponse;
 
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
@@ -34,7 +35,7 @@ public class AuthController {
 	}
 
 	@PostMapping("/login")
-	public TokenResponse login(@Valid @RequestBody LoginRequest request) {
-		return authService.login(request);
+	public TokenResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+		return authService.login(request, http.getRemoteAddr());
 	}
 }

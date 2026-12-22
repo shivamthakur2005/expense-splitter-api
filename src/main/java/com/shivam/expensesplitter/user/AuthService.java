@@ -28,14 +28,16 @@ public class AuthService {
 	private final PasswordEncoder passwordEncoder;
 	private final JwtEncoder jwtEncoder;
 	private final JwtProperties jwtProperties;
+	private final LoginAttemptLimiter loginLimiter;
 	private final String dummyHash;
 
 	public AuthService(UserRepository users, PasswordEncoder passwordEncoder, JwtEncoder jwtEncoder,
-			JwtProperties jwtProperties) {
+			JwtProperties jwtProperties, LoginAttemptLimiter loginLimiter) {
 		this.users = users;
 		this.passwordEncoder = passwordEncoder;
 		this.jwtEncoder = jwtEncoder;
 		this.jwtProperties = jwtProperties;
+		this.loginLimiter = loginLimiter;
 		this.dummyHash = passwordEncoder.encode("no-such-user");
 	}
 
@@ -51,13 +53,20 @@ public class AuthService {
 		return UserSummary.from(users.save(user));
 	}
 
-	public TokenResponse login(LoginRequest request) {
-		Optional<User> user = users.findByEmail(normalise(request.email()));
+	public TokenResponse login(LoginRequest request, String clientAddress) {
+		String email = normalise(request.email());
+		// Per email and address, so an attacker cannot lock the real user out from somewhere else.
+		String limiterKey = clientAddress + "|" + email;
+		if (!loginLimiter.tryAttempt(limiterKey)) {
+			throw ApiException.tooManyRequests("Too many failed logins. Try again in 15 minutes");
+		}
+		Optional<User> user = users.findByEmail(email);
 		// Always check a hash, so response time does not reveal which emails are registered.
 		boolean matches = passwordEncoder.matches(request.password(), user.map(User::getPasswordHash).orElse(dummyHash));
 		if (user.isEmpty() || !matches) {
 			throw ApiException.unauthorized("Email or password is incorrect");
 		}
+		loginLimiter.reset(limiterKey);
 		return createToken(user.get());
 	}
 
