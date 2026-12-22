@@ -1,0 +1,73 @@
+# Runs on the server. Only Caddy is reachable from the internet.
+name: expense-splitter
+
+services:
+  mysql:
+    image: mysql:8.4
+    # Smaller defaults, so MySQL fits next to the app on a 2 GB server
+    command: --innodb-buffer-pool-size=128M --performance-schema=OFF --max-connections=40
+    environment:
+      MYSQL_DATABASE: expense_splitter
+      MYSQL_USER: expense
+      MYSQL_PASSWORD: ${DB_PASSWORD:?}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks: [backend]
+    mem_limit: 640m
+    restart: unless-stopped
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  app:
+    image: ${APP_IMAGE:?}
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/expense_splitter
+      DB_USER: expense
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+    # Local to the server, so deploy.sh can check the app's health
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [backend, frontend]
+    mem_limit: 640m
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+    logging: *logging
+
+  caddy:
+    image: caddy:2
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks: [frontend]
+    mem_limit: 128m
+    restart: unless-stopped
+    logging: *logging
+
+networks:
+  frontend:
+  backend:
+    # No route to the internet for MySQL
+    internal: true
+
+volumes:
+  mysql-data:
+  caddy-data:

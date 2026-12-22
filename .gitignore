@@ -34,3 +34,9 @@ build/
 
 ### Secrets ###
 .env
+
+### Terraform ###
+.terraform/
+*.tfstate*
+*.tfplan
+terraform.tfvars

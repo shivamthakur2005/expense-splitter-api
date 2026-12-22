@@ -1,0 +1,3 @@
+# Copy to terraform.tfvars and fill in
+domain      = "my-app.duckdns.org"
+alert_email = "you@example.com"

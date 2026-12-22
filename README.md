@@ -106,6 +106,10 @@ erDiagram
 
 `verify` also writes a coverage report to `target/site/jacoco/index.html`.
 
+## Deployment
+
+Terraform creates one AWS server, and GitHub Actions deploys every push to `main` that passes the tests. See [DEPLOY.md](DEPLOY.md).
+
 ## Not included yet
 
 - Refresh tokens or logout: a token works until it expires, 2 hours by default

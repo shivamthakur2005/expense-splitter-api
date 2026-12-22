@@ -4,3 +4,7 @@ target
 .github
 .idea
 .vscode
+infra
+deploy
+*.pdf
+*.docx

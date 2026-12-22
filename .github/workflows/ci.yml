@@ -32,3 +32,50 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t expense-splitter-api .
+
+  # Skipped until the variables from DEPLOY.md are set in GitHub
+  deploy:
+    needs: [test, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    concurrency: production
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+      INSTANCE_ID: ${{ vars.INSTANCE_ID }}
+      DOMAIN: ${{ vars.DOMAIN }}
+    steps:
+      # Pinned to exact commits, because this job can reach AWS
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Build and push the image
+        run: |
+          image="$ECR_REPOSITORY:$GITHUB_SHA"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${ECR_REPOSITORY%%/*}"
+          # Tags cannot be overwritten, so a re-run uses the image it already pushed
+          if ! docker manifest inspect "$image" >/dev/null 2>&1; then
+            docker build --provenance=false -t "$image" .
+            docker push "$image"
+          fi
+      - name: Deploy to the server
+        run: |
+          id=$(aws ssm send-command --document-name expense-splitter-deploy --instance-ids "$INSTANCE_ID" \
+            --parameters "ImageTag=$GITHUB_SHA" --query Command.CommandId --output text)
+          status=Pending
+          for _ in $(seq 1 100); do
+            sleep 6
+            status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            case "$status" in Pending | InProgress | Delayed) ;; *) break ;; esac
+          done
+          aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" \
+            --query '[StandardOutputContent,StandardErrorContent]' --output text
+          test "$status" = Success
+      - name: Check the live site
+        run: curl -fsS --retry 10 --retry-delay 6 --retry-all-errors "https://$DOMAIN/actuator/health"
