@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -87,7 +88,10 @@ class ExpenseSplitterApiIT {
 		mvc.perform(get("/actuator/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
 		mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.paths['/api/groups/{groupId}/settle-up']").exists());
-		mvc.perform(get("/")).andExpect(status().isFound());
+		for (String page : List.of("/", "/index.html", "/app.js", "/styles.css", "/favicon.svg")) {
+			mvc.perform(get(page)).andExpect(status().isOk())
+					.andExpect(header().string("Content-Security-Policy", containsString("default-src 'self'")));
+		}
 	}
 
 	@Test
@@ -141,6 +145,7 @@ class ExpenseSplitterApiIT {
 		send(outsider, get(base), null).andExpect(status().isForbidden());
 		send(outsider, get(base + "/expenses"), null).andExpect(status().isForbidden());
 		send(outsider, get(base + "/balances"), null).andExpect(status().isForbidden());
+		send(outsider, get(base + "/settlements"), null).andExpect(status().isForbidden());
 		send(outsider, get(base + "/settle-up"), null).andExpect(status().isForbidden());
 		send(outsider, post(base + "/members"), "{\"email\":\"" + outsider.email() + "\"}")
 				.andExpect(status().isForbidden());
@@ -263,6 +268,9 @@ class ExpenseSplitterApiIT {
 		send(ravi, post(url), payment(ravi, ravi, "1.00")).andExpect(status().isBadRequest());
 		send(ravi, post(url), payment(ravi, asha, "10.00")).andExpect(status().isCreated());
 		assertBalances("50.00", "-20.00", "-30.00");
+		send(meera, get(url), null).andExpect(jsonPath("$", hasSize(1)))
+				.andExpect(jsonPath("$[0].from.name").value("Ravi"))
+				.andExpect(jsonPath("$[0].amount").value(10.0));
 	}
 
 	@Test

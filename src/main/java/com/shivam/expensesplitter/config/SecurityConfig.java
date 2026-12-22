@@ -27,6 +27,10 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableConfigurationProperties(JwtProperties.class)
 public class SecurityConfig {
 
+	/** Swagger UI needs inline styles. */
+	private static final String CONTENT_SECURITY_POLICY = "default-src 'self'; style-src 'self' 'unsafe-inline'; "
+			+ "img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 		return http
@@ -34,10 +38,12 @@ public class SecurityConfig {
 				.csrf(AbstractHttpConfigurer::disable)
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(auth -> auth
-						.requestMatchers("/", "/error", "/api/auth/**", "/actuator/health/**", "/swagger-ui.html",
+						.requestMatchers("/", "/index.html", "/app.js", "/styles.css", "/favicon.svg", "/error", "/api/auth/**", "/actuator/health/**", "/swagger-ui.html",
 								"/swagger-ui/**", "/v3/api-docs/**")
 						.permitAll()
 						.anyRequest().authenticated())
+				// Only scripts from this site may run, so injected code cannot steal a user's token.
+				.headers(headers -> headers.contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY)))
 				.oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
 				.build();
 	}

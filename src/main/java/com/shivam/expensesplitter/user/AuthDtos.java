@@ -1,5 +1,6 @@
 package com.shivam.expensesplitter.user;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -10,15 +11,18 @@ public final class AuthDtos {
 	}
 
 	public record RegisterRequest(
-			@NotBlank @Size(max = 100) String name,
-			@NotBlank @Email @Size(max = 255) String email,
-			@NotBlank @Size(min = 8, max = 72) String password) {
+			@Schema(example = "Asha Verma") @NotBlank @Size(max = 100) String name,
+			@Schema(example = "asha@example.com") @NotBlank @Email @Size(max = 255) String email,
+			@Schema(example = "choose-a-password") @NotBlank @Size(min = 8, max = 72) String password) {
 	}
 
-	public record LoginRequest(@NotBlank @Size(max = 255) String email,
-			@NotBlank @Size(max = 72) String password) {
+	public record LoginRequest(
+			@Schema(example = "asha@example.com") @NotBlank @Size(max = 255) String email,
+			@Schema(example = "choose-a-password") @NotBlank @Size(max = 72) String password) {
 	}
 
-	public record TokenResponse(String accessToken, String tokenType, long expiresInSeconds, UserSummary user) {
+	public record TokenResponse(@Schema(example = "eyJhbGciOiJIUzI1NiJ9...") String accessToken,
+			@Schema(example = "Bearer") String tokenType, @Schema(example = "7200") long expiresInSeconds,
+			UserSummary user) {
 	}
 }

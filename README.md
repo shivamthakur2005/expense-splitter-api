@@ -1,11 +1,12 @@
 # Expense Splitter API
 
-A REST API for sharing group expenses: add what each person paid, see who owes whom, and get a short list of payments that settles the group.
+A website and REST API for sharing group expenses: add what each person paid, see who owes whom, and get a short list of payments that settles the group.
 
-**Stack:** Java 21, Spring Boot 4, Spring Security (JWT), Spring Data JPA, MySQL 8.4, Flyway, JUnit 5, Testcontainers, Docker, GitHub Actions
+**Stack:** Java 21, Spring Boot 4, Spring Security (JWT), Spring Data JPA, MySQL 8.4, Flyway, JUnit 5, Testcontainers, Docker, GitHub Actions. The website is plain HTML, CSS and JavaScript.
 
 ## Features
 
+- Website for phone and desktop, with light and dark mode
 - Register and log in with BCrypt-hashed passwords and JWT access tokens
 - Login is blocked for up to 15 minutes after 5 wrong passwords
 - Private groups: only members can see or change a group's data
@@ -22,7 +23,9 @@ cp .env.example .env    # then fill in DB_PASSWORD and JWT_SECRET
 docker compose up --build
 ```
 
-Open <http://localhost:8080>. In Swagger UI, register, log in, and paste the `accessToken` into **Authorize**.
+Open <http://localhost:8080> to use the website.
+
+To try the API directly, open <http://localhost:8080/swagger-ui.html>, register, log in, and paste the `accessToken` into **Authorize**.
 
 To run the app outside Docker (needs Java 21):
 
@@ -44,7 +47,7 @@ docker compose up -d mysql
 | DELETE | `/api/groups/{id}/expenses/{expenseId}` | Delete an expense you added or paid for |
 | GET | `/api/groups/{id}/balances` | Each member's net balance |
 | GET | `/api/groups/{id}/settle-up` | Suggested payments |
-| POST | `/api/groups/{id}/settlements` | Record a payment |
+| POST, GET | `/api/groups/{id}/settlements` | Record a payment, list the 50 newest payments |
 
 Example expense:
 
@@ -68,7 +71,7 @@ Errors use the standard `application/problem+json` format.
 
 ```mermaid
 flowchart LR
-    Client -->|JWT| Security[Spring Security]
+    Browser[Website] -->|JWT| Security[Spring Security]
     Security --> Controllers
     Controllers --> Services
     Services --> Split[Split strategies]
@@ -96,6 +99,7 @@ erDiagram
 - **Recording a payment locks the group row.** Without the lock, two identical requests arriving together could both pass the balance check.
 - **Balances are calculated, not stored.** They come from four `SUM` queries, so they can't drift from the underlying expenses.
 - **Expense lists avoid the N+1 problem.** Payers are joined and shares load in batches. A test checks that listing 12 expenses takes no more queries than listing 2.
+- **The website keeps its token in `sessionStorage`,** so it is gone when the tab closes. A Content Security Policy allows only this site's own scripts, and names are always inserted as text, not HTML.
 
 ## Tests
 

@@ -8,11 +8,9 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
-public class OpenApiConfig implements WebMvcConfigurer {
+public class OpenApiConfig {
 
 	private static final String SCHEME = "bearerAuth";
 
@@ -21,14 +19,10 @@ public class OpenApiConfig implements WebMvcConfigurer {
 	OpenAPI openApi() {
 		return new OpenAPI()
 				.info(new Info().title("Expense Splitter API").version("v1")
-						.description("Register, log in, then paste the token into Authorize."))
+						.description("The API behind the Expense Splitter website. To try it here: register, log in, "
+								+ "then paste the accessToken into Authorize."))
 				.components(new Components().addSecuritySchemes(SCHEME,
 						new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))
 				.addSecurityItem(new SecurityRequirement().addList(SCHEME));
-	}
-
-	@Override
-	public void addViewControllers(ViewControllerRegistry registry) {
-		registry.addRedirectViewController("/", "/swagger-ui.html");
 	}
 }

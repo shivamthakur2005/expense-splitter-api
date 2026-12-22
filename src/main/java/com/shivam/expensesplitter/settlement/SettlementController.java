@@ -43,6 +43,11 @@ public class SettlementController {
 		return settlementService.settleUp(CurrentUser.id(jwt), groupId);
 	}
 
+	@GetMapping("/settlements")
+	public List<SettlementResponse> list(@AuthenticationPrincipal Jwt jwt, @PathVariable long groupId) {
+		return settlementService.list(CurrentUser.id(jwt), groupId);
+	}
+
 	@PostMapping("/settlements")
 	@ResponseStatus(HttpStatus.CREATED)
 	public SettlementResponse record(@AuthenticationPrincipal Jwt jwt, @PathVariable long groupId,

@@ -57,6 +57,14 @@ public class Settlement {
 		return id;
 	}
 
+	public User getFromUser() {
+		return fromUser;
+	}
+
+	public User getToUser() {
+		return toUser;
+	}
+
 	public BigDecimal getAmount() {
 		return amount;
 	}

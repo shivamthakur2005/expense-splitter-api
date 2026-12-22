@@ -20,6 +20,7 @@ import com.shivam.expensesplitter.settlement.SettlementDtos.SuggestedPayment;
 import com.shivam.expensesplitter.user.UserRepository;
 import com.shivam.expensesplitter.user.UserSummary;
 
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,6 +59,13 @@ public class SettlementService {
 				.map(payment -> new SuggestedPayment(members.get(payment.fromUserId()),
 						members.get(payment.toUserId()), payment.amount()))
 				.toList();
+	}
+
+	/** The 50 newest payments. */
+	@Transactional(readOnly = true)
+	public List<SettlementResponse> list(long userId, long groupId) {
+		groupService.requireMembership(userId, groupId);
+		return settlements.findNewest(groupId, Limit.of(50)).stream().map(SettlementResponse::from).toList();
 	}
 
 	/**

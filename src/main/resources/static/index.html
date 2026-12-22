@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="description" content="Share group expenses, see who owes whom, and settle up in as few payments as possible.">
+	<meta name="color-scheme" content="light dark">
+	<title>Expense Splitter</title>
+	<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+	<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+	<header class="topbar">
+		<a class="brand" href="#/"><img src="/favicon.svg" alt="" width="28" height="28">Expense Splitter</a>
+		<div id="account"></div>
+	</header>
+	<main id="main" tabindex="-1"></main>
+	<footer class="footer"><a href="/swagger-ui.html">API documentation</a></footer>
+	<div id="toast" class="toast" role="status" aria-live="polite"></div>
+	<noscript>Expense Splitter needs JavaScript to run.</noscript>
+	<script type="module" src="/app.js"></script>
+</body>
+</html>

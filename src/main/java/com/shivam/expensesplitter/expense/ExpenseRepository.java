@@ -13,10 +13,10 @@ import org.springframework.data.jpa.repository.Query;
 public interface ExpenseRepository extends JpaRepository<Expense, Long> {
 
 	/**
-	 * The payer is joined in the same query. Shares are left out on purpose: joining a collection would make
+	 * The payer and creator are joined in the same query. Shares are left out on purpose: joining a collection would make
 	 * Hibernate page in memory, so they load in batches instead (default_batch_fetch_size).
 	 */
-	@EntityGraph(attributePaths = "paidBy")
+	@EntityGraph(attributePaths = { "paidBy", "createdBy" })
 	Page<Expense> findByGroupId(Long groupId, Pageable pageable);
 
 	@Query("""
